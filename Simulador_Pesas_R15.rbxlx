@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<roblox version="4">
+<Item class="Workspace" referent="RBX9"><Properties></Properties><Item class="Part" referent="RBX1"><Properties><string name="Name">Baseplate</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="Size"><X>200</X><Y>1</Y><Z>200</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3 name="Color"><R>0.25</R><G>0.45</G><B>0.25</B></Color3><token name="Material">Enum.Material.Grass</token></Properties></Item><Item class="SpawnLocation" referent="RBX2"><Properties><string name="Name">SpawnLocation</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="Size"><X>6</X><Y>1</Y><Z>6</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>1</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3 name="Color"><R>0.2</R><G>0.6</G><B>1.0</B></Color3><bool name="Neutral">true</bool></Properties></Item></Item><Item class="ServerScriptService" referent="RBX4"><Properties></Properties><Item class="Script" referent="RBX3"><Properties><string name="Name">SistemaFuerza</string><string name="Source">local Players = game:GetService(&quot;Players&quot;)
+local ReplicatedStorage = game:GetService(&quot;ReplicatedStorage&quot;)
+
+local event = Instance.new(&quot;RemoteEvent&quot;)
+event.Name = &quot;LiftWeightEvent&quot;
+event.Parent = ReplicatedStorage
+
+Players.PlayerAdded:Connect(function(player)
+    local leaderstats = Instance.new(&quot;Folder&quot;)
+    leaderstats.Name = &quot;leaderstats&quot;
+    leaderstats.Parent = player
+
+    local strength = Instance.new(&quot;IntValue&quot;)
+    strength.Name = &quot;Fuerza&quot;
+    strength.Value = 0
+    strength.Parent = leaderstats
+end)
+
+local lastLift = {}
+event.OnServerEvent:Connect(function(player)
+    local now = os.clock()
+    if lastLift[player] and now - lastLift[player] &lt; 0.8 then
+        return
+    end
+    lastLift[player] = now
+
+    local character = player.Character
+    if not character then return end
+    local tool = character:FindFirstChild(&quot;Pesa&quot;)
+    if not tool then return end
+
+    local stats = player:FindFirstChild(&quot;leaderstats&quot;)
+    local strength = stats and stats:FindFirstChild(&quot;Fuerza&quot;)
+    if strength then
+        strength.Value += 1
+    end
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+    lastLift[player] = nil
+end)
+</string></Properties></Item></Item><Item class="StarterPack" referent="RBX8"><Properties></Properties><Item class="Tool" referent="RBX7"><Properties><string name="Name">Pesa</string><bool name="RequiresHandle">true</bool><bool name="CanBeDropped">false</bool></Properties><Item class="Part" referent="RBX5"><Properties><string name="Name">Handle</string><bool name="Anchored">false</bool><bool name="CanCollide">false</bool><float name="Transparency">0</float><Vector3 name="Size"><X>1.2</X><Y>0.45</Y><Z>0.45</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3 name="Color"><R>0.18</R><G>0.18</G><B>0.2</B></Color3><token name="Material">Enum.Material.Metal</token></Properties></Item><Item class="LocalScript" referent="RBX6"><Properties><string name="Name">AnimacionPesa</string><string name="Source">local Tool = script.Parent
+local Players = game:GetService(&quot;Players&quot;)
+local ReplicatedStorage = game:GetService(&quot;ReplicatedStorage&quot;)
+local TweenService = game:GetService(&quot;TweenService&quot;)
+
+local player = Players.LocalPlayer
+local event = ReplicatedStorage:WaitForChild(&quot;LiftWeightEvent&quot;)
+local busy = false
+
+local function liftAnimation()
+    local character = player.Character
+    if not character then return end
+
+    local upperTorso = character:FindFirstChild(&quot;UpperTorso&quot;)
+    if not upperTorso then return end
+
+    local shoulder = upperTorso:FindFirstChild(&quot;RightShoulder&quot;)
+    if not shoulder or not shoulder:IsA(&quot;Motor6D&quot;) then return end
+
+    local original = shoulder.C0
+    local raised = original * CFrame.Angles(math.rad(-95), 0, math.rad(12))
+
+    local up = TweenService:Create(shoulder, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {C0 = raised})
+    local down = TweenService:Create(shoulder, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {C0 = original})
+
+    up:Play()
+    up.Completed:Wait()
+    down:Play()
+    down.Completed:Wait()
+end
+
+Tool.Activated:Connect(function()
+    if busy then return end
+    busy = true
+
+    event:FireServer()
+    liftAnimation()
+
+    task.wait(0.15)
+    busy = false
+end)
+</string></Properties></Item></Item></Item></roblox>
